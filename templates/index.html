@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<title>NBA Analytics Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #0f172a, #020617);
+    color: #e5e7eb;
+}
+
+/* Header */
+
+.header {
+    text-align: center;
+    padding: 40px 20px;
+    font-size: 32px;
+    font-weight: 600;
+    background: linear-gradient(90deg, #2563eb, #7c3aed);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Container */
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px;
+}
+
+/* Glass Card */
+
+.card {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(12px);
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    animation: fadeIn 0.6s ease;
+}
+
+/* Animations */
+
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(15px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+
+/* Form Layout */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.input-group {
+    position: relative;
+}
+
+input[type="text"] {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    background: #0f172a;
+    color: white;
+    font-size: 15px;
+    outline: none;
+    transition: 0.2s;
+}
+
+input[type="text"]:focus {
+    box-shadow: 0 0 0 2px #2563eb;
+}
+
+/* Button */
+
+button {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    font-size: 16px;
+    font-weight: 600;
+    background: linear-gradient(90deg, #2563eb, #7c3aed);
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    transform: scale(1.02);
+    opacity: 0.9;
+}
+
+/* Radio */
+
+.radio-group {
+    margin-top: 15px;
+}
+
+/* Table */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td {
+    padding: 12px;
+    text-align: center;
+}
+
+th {
+    background: #020617;
+}
+
+tr:nth-child(even) {
+    background: rgba(255,255,255,0.05);
+}
+
+.better {
+    background: #065f46;
+    font-weight: bold;
+}
+
+/* Chart */
+
+.chart {
+    text-align: center;
+    margin-top: 25px;
+}
+
+.chart img {
+    max-width: 100%;
+    border-radius: 12px;
+    background: #020617;
+    padding: 10px;
+}
+
+/* Autocomplete */
+
+.suggestions {
+    position: absolute;
+    width: 100%;
+    background: #020617;
+    border-radius: 8px;
+    overflow: hidden;
+    z-index: 10;
+}
+
+.suggestions div {
+    padding: 10px;
+    cursor: pointer;
+}
+
+.suggestions div:hover {
+    background: #1f2937;
+}
+
+/* Mobile */
+
+@media (max-width: 700px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+🏀 NBA Player Analytics Dashboard
+</div>
+
+<div class="container">
+
+<div class="card">
+
+<form method="post">
+
+<div class="form-grid">
+
+<div class="input-group">
+<input type="text" id="p1" name="player1" placeholder="Enter Player 1">
+<div id="p1-list" class="suggestions"></div>
+</div>
+
+<div class="input-group">
+<input type="text" id="p2" name="player2" placeholder="Enter Player 2">
+<div id="p2-list" class="suggestions"></div>
+</div>
+
+</div>
+
+<div class="radio-group">
+<label><input type="radio" name="mode" value="all" checked> All-time</label>
+<label style="margin-left:15px;"><input type="radio" name="mode" value="season"> Latest season</label>
+</div>
+
+<br>
+
+<button type="submit">Compare Players</button>
+
+</form>
+
+</div>
+
+{% if stats1 and stats2 %}
+
+<div class="card">
+
+<h2>{{ p1 }} vs {{ p2 }}</h2>
+
+<table>
+<tr>
+<th>Stat</th>
+<th>{{ p1 }}</th>
+<th>{{ p2 }}</th>
+</tr>
+
+{% for stat in stats1.keys() %}
+
+<tr>
+<td>{{ stat }}</td>
+
+<td class="{% if stats1[stat] > stats2[stat] %}better{% endif %}">
+{{ stats1[stat] }}
+</td>
+
+<td class="{% if stats2[stat] > stats1[stat] %}better{% endif %}">
+{{ stats2[stat] }}
+</td>
+
+</tr>
+{% endfor %}
+</table>
+
+<div class="chart">
+<img src="{{ url_for('static', filename='chart.png') }}?v={{ p1 }}">
+</div>
+
+</div>
+
+{% endif %}
+
+</div>
+
+<script>
+
+function autocompleteHandler(inputId) {
+    const input = document.getElementById(inputId);
+    const box = document.getElementById(inputId + "-list");
+
+    const q = input.value.trim();
+
+    if (q.length < 3) {
+        box.innerHTML = "";
+        return;
+    }
+
+    fetch("/search?q=" + encodeURIComponent(q))
+        .then(res => res.json())
+        .then(data => {
+            box.innerHTML = "";
+
+            data.forEach(name => {
+                const div = document.createElement("div");
+                div.textContent = name;
+
+                div.onclick = () => {
+                    input.value = name;
+                    box.innerHTML = "";
+                };
+
+                box.appendChild(div);
+            });
+        });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("p1")
+        .addEventListener("keyup", () => autocompleteHandler("p1"));
+
+    document.getElementById("p2")
+        .addEventListener("keyup", () => autocompleteHandler("p2"));
+});
+
+</script>
+
+</body>
+</html>
